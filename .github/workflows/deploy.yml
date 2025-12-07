@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+
+on:
+  # Executa quando há um push na branch "main"
+  push:
+    branches: ["main"]
+
+  # Permite que você rode esse fluxo manualmente na aba Actions se quiser
+  workflow_dispatch:
+
+# Permissões necessárias para o GITHUB_TOKEN fazer o deploy
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Garante que apenas um deploy aconteça por vez
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # Trabalho único de deploy
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Onde está seu index.html? '.' significa na raiz.
+          path: '.'
+          
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
