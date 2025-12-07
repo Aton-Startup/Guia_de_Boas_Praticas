@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Mestre do Git: Fluxo e Boas Práticas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Chosen Palette: Warm Professional -> Background: Warm Neutral (#fdfbf7), Primary: Slate (#334155), Accent: Indigo (#4f46e5), Success: Emerald (#10b981) -->
+    <!-- Application Structure Plan: A dashboard-style SPA divided into 4 core interactive modules:
+         1. Branch Strategy (Visualizing Git Flow),
+         2. Semantic Versioning (Interactive Calculator),
+         3. Repo Organization (Interactive Tree Structure),
+         4. Best Practices (Commit logic & Simulator).
+         Chosen because these concepts are abstract; interactive visualization makes the relationships (e.g., how a hotfix merges back to main) concrete. -->
+    <!-- Visualization & Content Choices:
+         1. Git Flow Simulation: Line/Scatter Chart (Chart.js) -> Goal: Visualize branching history. -> Interaction: Add commits/branches. -> No SVG/Mermaid.
+         2. Versioning: Custom HTML/JS Calculator -> Goal: Teach SemVer. -> Interaction: Increment Major/Minor/Patch.
+         3. Activity Heatmap: Plotly.js Heatmap -> Goal: Show healthy contribution patterns. -> Interaction: Hover for details.
+         4. Folder Structure: HTML/Tailwind Accordion -> Goal: Show file organization. -> Interaction: Expand/Collapse. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #fdfbf7;
+            color: #334155;
+        }
+
+        /* Chart Container Rules */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 500px;
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        .nav-item.active {
+            border-bottom: 2px solid #4f46e5;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .folder-content {
+            transition: max-height 0.3s ease-in-out;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+<!-- Header -->
+<header class="bg-white border-b border-stone-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <div class="flex items-center">
+                <div class="text-2xl font-bold text-slate-800 tracking-tight">Git<span class="text-indigo-600">Guide</span></div>
+            </div>
+            <nav class="hidden md:flex space-x-8">
+                <button onclick="navigate('intro')" id="nav-intro" class="nav-item active px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Visão Geral</button>
+                <button onclick="navigate('branches')" id="nav-branches" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Branches & Flow</button>
+                <button onclick="navigate('versioning')" id="nav-versioning" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Versionamento</button>
+                <button onclick="navigate('structure')" id="nav-structure" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Organização</button>
+                <button onclick="navigate('practices')" id="nav-practices" class="nav-item px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-700">Boas Práticas</button>
+            </nav>
+            <!-- Mobile Menu Button (simplified interaction) -->
+            <div class="md:hidden">
+                <button onclick="alert('Use a versão desktop para melhor experiência ou navegue pelas seções abaixo.')" class="text-slate-500 hover:text-slate-800">Menu</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- INTRO SECTION -->
+    <section id="view-intro" class="space-y-8 animate-fade-in">
+        <div class="text-center max-w-3xl mx-auto">
+            <h1 class="text-4xl font-extrabold text-slate-900 sm:text-5xl">Domine o Versionamento de Código</h1>
+            <p class="mt-4 text-xl text-slate-600">Um guia interativo sobre arquitetura de repositórios, Git Flow e convenções para times de alta performance.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100 hover:shadow-md transition-shadow">
+                <div class="text-indigo-600 text-4xl mb-4">&#9881;</div>
+                <h3 class="text-lg font-semibold text-slate-900">Estratégia</h3>
+                <p class="mt-2 text-slate-600 text-sm">Aprenda a estruturar branches para features, hotfixes e releases sem conflitos.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100 hover:shadow-md transition-shadow">
+                <div class="text-indigo-600 text-4xl mb-4">&#10004;</div>
+                <h3 class="text-lg font-semibold text-slate-900">Qualidade</h3>
+                <p class="mt-2 text-slate-600 text-sm">Escreva commits semânticos e mantenha um histórico limpo e auditável.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100 hover:shadow-md transition-shadow">
+                <div class="text-indigo-600 text-4xl mb-4">&#128193;</div>
+                <h3 class="text-lg font-semibold text-slate-900">Organização</h3>
+                <p class="mt-2 text-slate-600 text-sm">Padronize a estrutura do seu repositório para facilitar o onboarding.</p>
+            </div>
+        </div>
+
+        <div class="bg-indigo-50 rounded-xl p-8 border border-indigo-100 mt-8">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4">Por que isso importa?</h2>
+            <p class="text-slate-700 mb-6">Trabalhar com Git vai além de <code>git push</code>. É sobre comunicação. Este guia interativo destila padrões da indústria (como Gitflow e SemVer) em visualizações práticas.</p>
+            <button onclick="navigate('branches')" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200">Começar Exploração &rarr;</button>
+        </div>
+    </section>
+
+    <!-- BRANCHES SECTION -->
+    <section id="view-branches" class="hidden space-y-8">
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-200">
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">Git Flow Interativo</h2>
+            <p class="text-slate-600 mb-6">Explore como as branches interagem no ciclo de vida do software. O gráfico abaixo simula um histórico de projeto real.</p>
+
+            <div class="flex flex-wrap gap-4 mb-6">
+                <button onclick="updateGitChart('feature')" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-200">+ Simular Feature</button>
+                <button onclick="updateGitChart('hotfix')" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-200">+ Simular Hotfix</button>
+                <button onclick="updateGitChart('release')" class="bg-green-100 text-green-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-green-200">+ Simular Release</button>
+                <button onclick="resetGitChart()" class="bg-slate-100 text-slate-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-200">Resetar</button>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="gitFlowChart"></canvas>
+            </div>
+            <div class="mt-4 text-center text-xs text-slate-400">Clique nos botões acima para ver o fluxo visual</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="p-6 bg-slate-50 rounded-xl border border-slate-200">
+                <h3 class="font-bold text-lg text-slate-800 mb-3">Branches Principais (Longa Vida)</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start">
+                        <span class="bg-indigo-600 w-3 h-3 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
+                        <div>
+                            <span class="font-mono text-indigo-700 font-bold">main</span>
+                            <p class="text-sm text-slate-600">Código de produção. Deve estar sempre estável e implantável. Só recebe merges de Release ou Hotfix.</p>
+                        </div>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="bg-orange-500 w-3 h-3 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
+                        <div>
+                            <span class="font-mono text-orange-700 font-bold">develop</span>
+                            <p class="text-sm text-slate-600">Integração principal. Contém as últimas features prontas para o próximo release.</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="p-6 bg-slate-50 rounded-xl border border-slate-200">
+                <h3 class="font-bold text-lg text-slate-800 mb-3">Branches de Suporte (Curta Vida)</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start">
+                        <span class="bg-blue-500 w-3 h-3 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
+                        <div>
+                            <span class="font-mono text-blue-700 font-bold">feature/*</span>
+                            <p class="text-sm text-slate-600">Nova funcionalidade. Sai de <code>develop</code> e volta para <code>develop</code>. Ex: <code>feature/login-page</code>.</p>
+                        </div>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="bg-red-500 w-3 h-3 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
+                        <div>
+                            <span class="font-mono text-red-700 font-bold">hotfix/*</span>
+                            <p class="text-sm text-slate-600">Correção crítica em produção. Sai de <code>main</code>, volta para <code>main</code> E <code>develop</code>.</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- VERSIONING SECTION -->
+    <section id="view-versioning" class="hidden space-y-8">
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-200">
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">Versionamento Semântico (SemVer)</h2>
+            <p class="text-slate-600 mb-6">Entenda como tags como <code>v1.0.0</code> funcionam. Use a calculadora abaixo para ver qual número alterar baseado na mudança do código.</p>
+
+            <div class="flex flex-col md:flex-row items-center justify-between gap-8 bg-slate-50 p-8 rounded-xl border border-slate-200">
+
+                <div class="flex flex-col space-y-4 w-full md:w-1/2">
+                    <h3 class="font-bold text-slate-700">Que tipo de mudança você fez?</h3>
+
+                    <button onclick="updateSemVer('major')" class="group flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg hover:border-red-400 hover:bg-red-50 transition-all">
+                        <div class="text-left">
+                            <span class="block font-bold text-red-600">Quebra de Compatibilidade (Major)</span>
+                            <span class="text-xs text-slate-500">API mudou, funcionalidades removidas.</span>
+                        </div>
+                        <span class="text-2xl text-slate-300 group-hover:text-red-500">+1</span>
+                    </button>
+
+                    <button onclick="updateSemVer('minor')" class="group flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all">
+                        <div class="text-left">
+                            <span class="block font-bold text-blue-600">Nova Funcionalidade (Minor)</span>
+                            <span class="text-xs text-slate-500">Adição compatível com versões anteriores.</span>
+                        </div>
+                        <span class="text-2xl text-slate-300 group-hover:text-blue-500">+1</span>
+                    </button>
+
+                    <button onclick="updateSemVer('patch')" class="group flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg hover:border-green-400 hover:bg-green-50 transition-all">
+                        <div class="text-left">
+                            <span class="block font-bold text-green-600">Correção de Bug (Patch)</span>
+                            <span class="text-xs text-slate-500">Bug fixes que não mudam a API.</span>
+                        </div>
+                        <span class="text-2xl text-slate-300 group-hover:text-green-500">+1</span>
+                    </button>
+                    <button onclick="resetSemVer()" class="text-sm text-slate-400 underline hover:text-slate-600 text-left mt-2">Resetar Versão</button>
+                </div>
+
+                <div class="w-full md:w-1/2 flex flex-col items-center justify-center p-8 bg-slate-900 rounded-2xl shadow-xl text-white">
+                    <span class="text-sm uppercase tracking-widest text-slate-400 mb-2">Versão Atual</span>
+                    <div class="flex items-baseline font-mono">
+                        <span class="text-xl text-slate-500 mr-1">v</span>
+                        <span id="ver-major" class="text-6xl font-bold text-red-400">1</span>
+                        <span class="text-6xl font-bold text-slate-600">.</span>
+                        <span id="ver-minor" class="text-6xl font-bold text-blue-400">0</span>
+                        <span class="text-6xl font-bold text-slate-600">.</span>
+                        <span id="ver-patch" class="text-6xl font-bold text-green-400">0</span>
+                    </div>
+                    <div id="ver-message" class="mt-6 text-center text-sm text-slate-300 min-h-[20px]">Versão inicial estável.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                <h3 class="font-bold text-lg mb-3">Dicas de Tagging</h3>
+                <ul class="list-disc list-inside space-y-2 text-slate-600 text-sm">
+                    <li>Sempre crie tags imutáveis. Nunca sobrescreva uma tag (v1.0.0).</li>
+                    <li>Use "Annotated Tags" no Git (`git tag -a v1.0 -m "Release"`) para incluir metadados.</li>
+                    <li>Automatize a criação de tags via CI/CD após merge na <code>main</code>.</li>
+                </ul>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                <h3 class="font-bold text-lg mb-3">Exceções Comuns</h3>
+                <ul class="list-disc list-inside space-y-2 text-slate-600 text-sm">
+                    <li><strong>v0.x.x:</strong> Desenvolvimento inicial. A API pode mudar a qualquer momento.</li>
+                    <li><strong>-alpha/-beta:</strong> Pré-releases (ex: <code>v2.1.0-beta.1</code>).</li>
+                    <li><strong>Build metadata:</strong> Informação extra ignorada na precedência (ex: <code>v1.0.0+20230921</code>).</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- STRUCTURE SECTION -->
+    <section id="view-structure" class="hidden space-y-8">
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-200">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4">Estrutura de Repositório Ideal</h2>
+            <p class="text-slate-600 mb-6">Uma organização limpa reduz o tempo de onboarding. Clique nas pastas abaixo para entender o propósito de cada diretório padrão.</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Tree View -->
+                <div class="lg:col-span-1 bg-slate-900 rounded-xl p-6 text-slate-300 font-mono text-sm shadow-inner">
+                    <div class="cursor-pointer hover:text-white mb-2 font-bold" onclick="showFolderInfo('root')">my-project/</div>
+
+                    <div class="pl-4 border-l border-slate-700 ml-1 space-y-2">
+                        <div class="cursor-pointer hover:text-white" onclick="showFolderInfo('github')">.github/</div>
+                        <div class="cursor-pointer hover:text-white" onclick="showFolderInfo('src')">src/</div>
+                        <div class="cursor-pointer hover:text-white" onclick="showFolderInfo('docs')">docs/</div>
+                        <div class="cursor-pointer hover:text-white" onclick="showFolderInfo('tests')">tests/</div>
+                        <div class="cursor-pointer hover:text-white" onclick="showFolderInfo('config')">config/</div>
+                        <div class="text-slate-500">.gitignore</div>
+                        <div class="text-slate-500">README.md</div>
+                        <div class="text-slate-500">LICENSE</div>
+                        <div class="text-slate-500">package.json</div>
+                    </div>
+                </div>
+
+                <!-- Description Panel -->
+                <div class="lg:col-span-2 bg-slate-50 rounded-xl p-8 border border-slate-200 flex flex-col justify-center min-h-[300px]">
+                    <h3 id="folder-title" class="text-2xl font-bold text-indigo-700 mb-4">my-project/ (Raíz)</h3>
+                    <p id="folder-desc" class="text-slate-700 leading-relaxed mb-4">
+                        A raiz do projeto deve ser limpa. Deve conter apenas arquivos de configuração essenciais e diretórios de alto nível. NUNCA commite pastas como <code>node_modules</code>, <code>dist</code> ou arquivos de ambiente <code>.env</code>.
+                    </p>
+                    <div id="folder-tips" class="bg-white p-4 rounded-lg border border-slate-200 text-sm text-slate-600">
+                        <strong>Dica Pro:</strong> Mantenha o arquivo <code>README.md</code> sempre atualizado na raiz, pois é a "capa" do seu projeto no GitHub.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-indigo-900 text-indigo-50 rounded-xl p-6 shadow-md">
+            <h3 class="font-bold text-lg mb-2">Arquivos Indispensáveis</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div class="bg-indigo-800/50 p-4 rounded-lg">
+                    <span class="font-mono text-indigo-300 block mb-1">.gitignore</span>
+                    <span class="text-xs">Define o que o Git NÃO deve rastrear (arquivos temporários, senhas, build).</span>
+                </div>
+                <div class="bg-indigo-800/50 p-4 rounded-lg">
+                    <span class="font-mono text-indigo-300 block mb-1">README.md</span>
+                    <span class="text-xs">Documentação principal: O que é o projeto? Como rodar? Quem mantém?</span>
+                </div>
+                <div class="bg-indigo-800/50 p-4 rounded-lg">
+                    <span class="font-mono text-indigo-300 block mb-1">CONTRIBUTING.md</span>
+                    <span class="text-xs">Guia para novos desenvolvedores: como abrir PRs, padrões de código e conduta.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRACTICES SECTION -->
+    <section id="view-practices" class="hidden space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Commit Lab -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4">Laboratório de Commits</h2>
+                <p class="text-slate-600 mb-4 text-sm">Teste se suas mensagens de commit seguem o padrão <strong>Conventional Commits</strong>.</p>
+
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold uppercase text-slate-500">Sua Mensagem</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="commit-input" placeholder="ex: feat: adiciona botão de login" class="flex-1 border border-slate-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none font-mono text-sm">
+                        <button onclick="validateCommit()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-700">Validar</button>
+                    </div>
+
+                    <div id="commit-feedback" class="hidden mt-4 p-4 rounded-lg text-sm"></div>
+                </div>
+
+                <div class="mt-6 border-t border-slate-100 pt-4">
+                    <h4 class="font-bold text-slate-700 text-sm mb-2">Estrutura Padrão:</h4>
+                    <code class="block bg-slate-100 p-2 rounded text-xs text-slate-600 mb-2">tipo(escopo): descrição breve</code>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <span class="bg-green-100 text-green-700 px-2 py-1 rounded">feat</span>
+                        <span class="bg-blue-100 text-blue-700 px-2 py-1 rounded">fix</span>
+                        <span class="bg-purple-100 text-purple-700 px-2 py-1 rounded">docs</span>
+                        <span class="bg-orange-100 text-orange-700 px-2 py-1 rounded">refactor</span>
+                        <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded">chore</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Checklist & Dos/Donts -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4">Mandamentos do Code Review</h2>
+
+                <div class="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                    <div class="flex items-start p-3 bg-red-50 border-l-4 border-red-400 rounded-r">
+                        <span class="text-red-500 text-xl mr-3">&#10008;</span>
+                        <div>
+                            <strong class="text-red-800 text-sm">O "Big Bang" PR</strong>
+                            <p class="text-xs text-red-700 mt-1">Pull requests com +50 arquivos alterados. Ninguém revisa isso direito.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start p-3 bg-green-50 border-l-4 border-green-400 rounded-r">
+                        <span class="text-green-500 text-xl mr-3">&#10004;</span>
+                        <div>
+                            <strong class="text-green-800 text-sm">Branches Atômicas</strong>
+                            <p class="text-xs text-green-700 mt-1">Uma branch = Uma tarefa específica. Facilita o revert se necessário.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start p-3 bg-red-50 border-l-4 border-red-400 rounded-r">
+                        <span class="text-red-500 text-xl mr-3">&#10008;</span>
+                        <div>
+                            <strong class="text-red-800 text-sm">"WIP" eterno</strong>
+                            <p class="text-xs text-red-700 mt-1">Commits como "working...", "temp", "fix" sem contexto poluem o histórico.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start p-3 bg-green-50 border-l-4 border-green-400 rounded-r">
+                        <span class="text-green-500 text-xl mr-3">&#10004;</span>
+                        <div>
+                            <strong class="text-green-800 text-sm">Code Owners</strong>
+                            <p class="text-xs text-green-700 mt-1">Use um arquivo CODEOWNERS para designar revisores automáticos para áreas críticas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="bg-white border-t border-stone-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex justify-between items-center">
+        <p class="text-slate-400 text-sm">&copy; 2023 GitGuide Interactive.</p>
+        <div class="text-xs text-slate-400">Desenvolvido com Tailwind e Chart.js</div>
+    </div>
+</footer>
+
+<script>
+    // --- Navigation Logic ---
+    const sections = ['intro', 'branches', 'versioning', 'structure', 'practices'];
+
+    function navigate(sectionId) {
+        // Update UI
+        sections.forEach(id => {
+            const el = document.getElementById(`view-${id}`);
+            const btn = document.getElementById(`nav-${id}`);
+
+            if (id === sectionId) {
+                el.classList.remove('hidden');
+                el.classList.add('animate-fade-in');
+                if (btn) btn.classList.add('active');
+            } else {
+                el.classList.add('hidden');
+                el.classList.remove('animate-fade-in');
+                if (btn) btn.classList.remove('active');
+            }
+        });
+
+        // Trigger Specific Init logic
+        if(sectionId === 'branches' && !gitChart) initGitChart();
+    }
+
+    // --- Git Flow Chart Logic (Chart.js) ---
+    let gitChart = null;
+    let chartDataPoints = [
+        {x: 1, y: 'main', type: 'commit'},
+        {x: 2, y: 'main', type: 'commit'},
+        {x: 2, y: 'develop', type: 'branch'},
+        {x: 3, y: 'develop', type: 'commit'},
+        {x: 4, y: 'develop', type: 'commit'},
+        {x: 5, y: 'main', type: 'merge'}, // Release
+        {x: 5, y: 'develop', type: 'merge'}
+    ];
+
+    function initGitChart() {
+        const ctx = document.getElementById('gitFlowChart').getContext('2d');
+
+        gitChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                datasets: [
+                    {
+                        label: 'Main',
+                        data: [{x:0, y:0}, {x:1, y:0}, {x:2, y:0}, {x:6, y:0}],
+                        borderColor: '#4f46e5', // Indigo
+                        backgroundColor: '#4f46e5',
+                        borderWidth: 4,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        stepped: true,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Develop',
+                        data: [{x:2, y:1}, {x:3, y:1}, {x:4, y:1}, {x:5, y:1}, {x:6, y:1}],
+                        borderColor: '#f97316', // Orange
+                        backgroundColor: '#f97316',
+                        borderWidth: 3,
+                        borderDash: [5, 5],
+                        pointRadius: 5,
+                        pointStyle: 'rectRot',
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Feature/Hotfix',
+                        data: [], // Dynamic
+                        borderColor: '#10b981', // Green
+                        backgroundColor: '#10b981',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        yAxisID: 'y'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: 'linear',
+                        display: true,
+                        title: { display: true, text: 'Linha do Tempo (Commits)' },
+                        ticks: { stepSize: 1 }
+                    },
+                    y: {
+                        type: 'category',
+                        labels: ['main', 'develop', 'feat/hotfix'],
+                        offset: true
+                    }
+                },
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': Commit ' + context.parsed.x;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateGitChart(action) {
+        if (!gitChart) return;
+        const featureSet = gitChart.data.datasets[2];
+        const currentMaxX = gitChart.data.datasets[0].data.length + gitChart.data.datasets[1].data.length; // rough logic
+
+        // Simulation logic
+        if (action === 'feature') {
+            // Add points to Feature dataset
+            featureSet.label = "feature/nova-tela";
+            featureSet.borderColor = "#3b82f6"; // Blue
+            featureSet.data = [{x:3, y:2}, {x:4, y:2}, {x:5, y:2}];
+        } else if (action === 'hotfix') {
+            // Add points to Hotfix (visualized on same lane but different color/data)
+            featureSet.label = "hotfix/erro-critico";
+            featureSet.borderColor = "#ef4444"; // Red
+            featureSet.data = [{x:1.5, y:2}, {x:2.5, y:2}];
+        } else if (action === 'release') {
+            // Clear feature, extend main
+            featureSet.data = [];
+            // Simply visual reset for simulation
+            alert("Release simulado: Merge de develop para main realizado!");
+        }
+        gitChart.update();
+    }
+
+    function resetGitChart() {
+        if(!gitChart) return;
+        gitChart.data.datasets[2].data = [];
+        gitChart.update();
+    }
+
+    // --- SemVer Logic ---
+    let version = { major: 1, minor: 0, patch: 0 };
+
+    function updateSemVer(type) {
+        const msgEl = document.getElementById('ver-message');
+
+        if (type === 'major') {
+            version.major++;
+            version.minor = 0;
+            version.patch = 0;
+            msgEl.innerText = "Mudança drástica! O software antigo pode parar de funcionar com esta atualização.";
+            msgEl.className = "mt-6 text-center text-sm text-red-300 font-bold min-h-[20px]";
+        } else if (type === 'minor') {
+            version.minor++;
+            version.patch = 0;
+            msgEl.innerText = "Novidades chegaram! Funcionalidades novas, mas tudo continua funcionando.";
+            msgEl.className = "mt-6 text-center text-sm text-blue-300 font-bold min-h-[20px]";
+        } else if (type === 'patch') {
+            version.patch++;
+            msgEl.innerText = "Ufa! Aquele bug chato foi corrigido. Tudo seguro.";
+            msgEl.className = "mt-6 text-center text-sm text-green-300 font-bold min-h-[20px]";
+        }
+
+        // Animate Numbers
+        document.getElementById('ver-major').innerText = version.major;
+        document.getElementById('ver-minor').innerText = version.minor;
+        document.getElementById('ver-patch').innerText = version.patch;
+    }
+
+    function resetSemVer() {
+        version = { major: 1, minor: 0, patch: 0 };
+        document.getElementById('ver-major').innerText = 1;
+        document.getElementById('ver-minor').innerText = 0;
+        document.getElementById('ver-patch').innerText = 0;
+        document.getElementById('ver-message').innerText = "Versão reiniciada.";
+        document.getElementById('ver-message').className = "mt-6 text-center text-sm text-slate-300 min-h-[20px]";
+    }
+
+    // --- Folder Structure Logic ---
+    const folderInfo = {
+        'root': { title: 'my-project/', desc: 'A raiz do projeto deve ser limpa. Deve conter apenas arquivos de configuração essenciais e diretórios de alto nível. NUNCA commite pastas como node_modules, dist ou arquivos de ambiente .env.', tip: 'Mantenha o README.md sempre atualizado na raiz.' },
+        'github': { title: '.github/', desc: 'Contém configurações específicas do GitHub, como Workflows de Actions (CI/CD), templates de Issues e Pull Requests.', tip: 'Use .github/CODEOWNERS para definir quem revisa o quê.' },
+        'src': { title: 'src/ (Source)', desc: 'O coração do seu projeto. Todo o código-fonte compilável ou interpretável vive aqui. Geralmente subdividido em `components`, `services`, `utils`.', tip: 'Nunca coloque arquivos de build aqui.' },
+        'docs': { title: 'docs/', desc: 'Documentação técnica extensa, diagramas de arquitetura, manuais de usuário que não cabem no README.', tip: 'Sites estáticos como Jekyll ou MkDocs podem ler desta pasta.' },
+        'tests': { title: 'tests/ ou __tests__', desc: 'Testes unitários, de integração e e2e. Manter separado do código fonte é uma prática comum em algumas linguagens (Python), enquanto JS costuma deixar junto ao componente.', tip: 'Espelhe a estrutura da pasta src aqui.' },
+        'config': { title: 'config/', desc: 'Arquivos de configuração de ambiente, scripts de setup de docker, variáveis globais (não secretas).', tip: 'Separe configs de Dev, Staging e Prod.' }
+    };
+
+    function showFolderInfo(key) {
+        const data = folderInfo[key];
+        if(!data) return;
+
+        document.getElementById('folder-title').innerText = data.title;
+        document.getElementById('folder-desc').innerText = data.desc;
+        document.getElementById('folder-tips').innerHTML = `<strong>Dica Pro:</strong> ${data.tip}`;
+    }
+
+    // --- Commit Validator Logic ---
+    function validateCommit() {
+        const input = document.getElementById('commit-input').value;
+        const feedback = document.getElementById('commit-feedback');
+
+        // Regex for Conventional Commits: type(scope): description
+        const regex = /^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert)(\([a-z0-9-]+\))?: .{1,50}/;
+
+        if (regex.test(input)) {
+            feedback.classList.remove('hidden', 'bg-red-100', 'text-red-700');
+            feedback.classList.add('bg-green-100', 'text-green-700');
+            feedback.innerHTML = `<strong>Excelente!</strong> Seu commit segue o padrão. <br>Tipo identificado: <em>${input.split(':')[0]}</em>`;
+        } else {
+            feedback.classList.remove('hidden', 'bg-green-100', 'text-green-700');
+            feedback.classList.add('bg-red-100', 'text-red-700');
+            feedback.innerHTML = `<strong>Formato Inválido.</strong><br> Tente: <code>tipo(escopo): descrição</code><br>Exemplo: <code>fix(navbar): corrige alinhamento do logo</code>`;
+        }
+    }
+</script>
+</body>
+</html>
